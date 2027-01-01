@@ -93,6 +93,8 @@ pub(crate) fn quiet(program: impl AsRef<std::ffi::OsStr>) -> Command {
 
 pub(crate) fn git(repo: &Path) -> Command {
     let mut cmd = quiet("git");
+    // O Git do Windows converte quebras de linha por padrão; o backup precisa ser byte a byte.
+    cmd.args(["-c", "core.autocrlf=false"]);
     cmd.arg("-C").arg(repo).stdin(Stdio::null()).stderr(Stdio::null());
     cmd
 }

@@ -14,7 +14,7 @@ janela e linha de comando.
 
 ![Modo Simples: o que mudou e um botão de backup](docs/img/simples.png)
 
-**Situação:** versão 0.1.0, usada no macOS. Windows e Linux ainda não foram testados em uso
+**Situação:** versão 0.1.1, usada no macOS. Windows e Linux ainda não foram testados em uso
 ([detalhes](#o-que-já-foi-verificado)).
 
 ## Instalação

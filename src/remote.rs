@@ -102,6 +102,8 @@ pub fn account() -> Option<String> {
 fn ensure_git(dir: &Path) -> Result<(), String> {
     if !dir.join(".git").exists() {
         git(dir, &["init", "-b", "main"])?;
+        // Gravado também no repositório, para quem usar o git à mão.
+        git(dir, &["config", "core.autocrlf", "false"])?;
     }
     Ok(())
 }
@@ -138,7 +140,7 @@ pub fn clone(url: &str, dest: &Path) -> Result<(), String> {
         return Err(format!("a pasta já existe e não está vazia: {}", dest.display()));
     }
     let parent = dest.parent().ok_or("pasta inválida")?;
-    git(parent, &["clone", "--", url.trim(), &dest.to_string_lossy()]).map(|_| ())
+    git(parent, &["clone", "-c", "core.autocrlf=false", "--", url.trim(), &dest.to_string_lossy()]).map(|_| ())
 }
 
 /// Nome do repositório a partir de "nome", "conta/nome" ou do endereço no GitHub.

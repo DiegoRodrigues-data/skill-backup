@@ -75,6 +75,7 @@ fn envia_so_os_espelhos_e_baixa_de_volta() {
     fs::create_dir_all(&server).unwrap();
     git(&server, &["init", "--bare", "-b", "main"]);
     write(repo.join("claude-home/settings.json"), "{}");
+    write(repo.join("claude-home/linhas.sh"), "a\nb\r\nc\n");
     write(repo.join("rascunho.txt"), "pessoal");
 
     assert!(remote::send(&repo, &roots()).is_err(), "sem remoto não envia");
@@ -83,7 +84,9 @@ fn envia_so_os_espelhos_e_baixa_de_volta() {
     }
     assert!(!repo.join(".git").exists(), "endereço recusado não cria nada");
 
-    let url = format!("file://{}", server.to_string_lossy().replace('\\', "/"));
+    // No Windows o caminho canônico é \\?\C:\…, que não serve em endereço file://.
+    let path = server.to_string_lossy().trim_start_matches(r"\\?\").replace('\\', "/");
+    let url = format!("file:///{}", path.trim_start_matches('/'));
     assert_eq!(remote::set_url(&repo, &url), Ok(None));
     git(&repo, &["config", "user.name", "teste"]);
     git(&repo, &["config", "user.email", "teste@example.com"]);
@@ -91,7 +94,7 @@ fn envia_so_os_espelhos_e_baixa_de_volta() {
 
     let text = remote::send(&repo, &roots()).unwrap();
     assert!(text.contains("commit criado"), "{text}");
-    assert_eq!(git(&server, &["ls-tree", "-r", "--name-only", "main"]), "claude-home/settings.json");
+    assert_eq!(git(&server, &["ls-tree", "-r", "--name-only", "main"]), "claude-home/linhas.sh\nclaude-home/settings.json");
     assert_eq!(git(&repo, &["status", "--porcelain"]), "A  rascunho.txt", "o stage do usuário fica como estava");
     assert!(remote::send(&repo, &roots()).unwrap().contains("nada novo"));
 
@@ -99,6 +102,8 @@ fn envia_so_os_espelhos_e_baixa_de_volta() {
     let other = root.join("outra");
     remote::clone(&url, &other).unwrap();
     assert!(remote::clone(&url, &other).is_err(), "não clona por cima");
+    assert_eq!(git(&other, &["config", "--local", "core.autocrlf"]), "false");
+    assert_eq!(fs::read_to_string(other.join("claude-home/linhas.sh")).unwrap(), "a\nb\r\nc\n", "byte a byte");
     write(other.join("claude-home/CLAUDE.md"), "novo");
     git(&other, &["add", "."]);
     git(&other, &["-c", "user.name=b", "-c", "user.email=b@example.com", "commit", "-qm", "b"]);

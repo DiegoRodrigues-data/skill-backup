@@ -1,6 +1,6 @@
 [package]
 name = "skill-backup-gui"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Janela do Skill Backup: backup e restauração das configurações de ferramentas de IA"
 authors = ["Diego Rodrigues"]

@@ -1,6 +1,6 @@
 [package]
 name = "skill-backup"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Backup e restauração das configurações de ferramentas de IA (Claude Code e outras)"
 authors = ["Diego Rodrigues"]
