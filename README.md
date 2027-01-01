@@ -16,7 +16,8 @@ janela e linha de comando.
 
 ![Modo Simples: o que mudou e um botão de backup](docs/img/simples.png)
 
-**Situação:** versão 0.1.1, usada no macOS. Windows e Linux ainda não foram testados em uso
+**Situação:** versão 0.1.1, usada no macOS. Em Windows e Linux, compila e passa nos testes
+automáticos, mas ainda não foi testado em uso
 ([detalhes](#o-que-já-foi-verificado)).
 
 ## Instalação
@@ -239,11 +240,11 @@ Ainda não há pacote `.deb`, `.rpm` ou AppImage.
 
 ### O que já foi verificado
 
-| Sistema | Linha de comando | Janela |
+| Sistema | Núcleo e linha de comando | Janela |
 |---|---|---|
-| macOS | compilada e testada | compilada e testada |
-| Windows | só a verificação de compilação | só a verificação de compilação |
-| Linux | só a verificação de compilação | ainda não verificada |
+| macOS | testes automáticos e uso real | em uso |
+| Windows | testes automáticos | só compilada |
+| Linux | testes automáticos | só compilada |
 
 O fluxo em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) compila e testa nos três
 sistemas a cada envio ao GitHub e guarda os executáveis como artefatos.
