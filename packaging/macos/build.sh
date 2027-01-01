@@ -40,15 +40,15 @@ for bin in skill-backup-gui skill-backup; do
 done
 sed "s/@VERSAO@/$VERSAO/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
 
-# Ícone: refeito a partir de packaging/icone.png se o .icns ainda não existir.
+# Ícone: refeito a partir de packaging/macos/icone.png se o .icns ainda não existir.
 ICNS="packaging/macos/AppIcon.icns"
 if [ ! -f "$ICNS" ]; then
   echo "==> Convertendo o ícone"
   TMP="$(mktemp -d)"
   mkdir "$TMP/AppIcon.iconset"
   for lado in 16 32 128 256 512; do
-    sips -z "$lado" "$lado" packaging/icone.png --out "$TMP/AppIcon.iconset/icon_${lado}x${lado}.png" >/dev/null
-    sips -z "$((lado * 2))" "$((lado * 2))" packaging/icone.png --out "$TMP/AppIcon.iconset/icon_${lado}x${lado}@2x.png" >/dev/null
+    sips -z "$lado" "$lado" packaging/macos/icone.png --out "$TMP/AppIcon.iconset/icon_${lado}x${lado}.png" >/dev/null
+    sips -z "$((lado * 2))" "$((lado * 2))" packaging/macos/icone.png --out "$TMP/AppIcon.iconset/icon_${lado}x${lado}@2x.png" >/dev/null
   done
   iconutil -c icns "$TMP/AppIcon.iconset" -o "$ICNS"
   rm -rf "$TMP"

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Desenha o ícone do Skill Backup em estilo de papel recortado (1024 x 1024).
 
-Uso: python3 packaging/icone.py packaging/icone.png
+Uso: python3 packaging/icone.py packaging/icone.png              (borda rasgada: README e janela)
+     python3 packaging/icone.py packaging/macos/icone.png --macos
+O macOS 26+ põe uma moldura cinza em ícones de contorno irregular; com --macos o papel
+preenche exatamente o quadrado arredondado padrão da Apple.
 Só é preciso ao mudar o desenho: o PNG fica versionado. Requer pillow, numpy, scipy e a
 fonte Arial Rounded Bold (vem no macOS).
 """
@@ -88,13 +91,20 @@ def linha(d, pontos, largura):
 
 TESOURA = [(14, 0.9), (2.5, 0.35)]
 
-# --- base rasgada: uma folha mais clara aparece na beirada do rasgo
-base = mascara(lambda d: ret(d, 106, 106, 918, 918, 168))
-camada(irregular(base, [(30, 4), (10, 2.6), (3.5, 1.2)]), (244, 227, 193), altura=1)
-base = mascara(lambda d: ret(d, 117, 115, 909, 907, 160))
-m = irregular(base, [(30, 3.5), (10, 2.8), (3.5, 1.3)])
-tom = 1 + 0.032 * luz + 0.02 * fibra
-por_cima(np.clip(np.array(CREME, np.float32) * tom[..., None], 0, 255), nd.gaussian_filter(m, 1.2 * K))
+MACOS = "--macos" in sys.argv
+if MACOS:
+    # --- folha inteira no formato do sistema (824 de 1024, cantos de 185), sem sombra
+    m = mascara(lambda d: ret(d, 100, 100, 924, 924, 185))
+    tom = 1 + 0.032 * luz + 0.02 * fibra
+    por_cima(np.clip(np.array(CREME, np.float32) * tom[..., None], 0, 255), m)
+else:
+    # --- base rasgada: uma folha mais clara aparece na beirada do rasgo
+    base = mascara(lambda d: ret(d, 106, 106, 918, 918, 168))
+    camada(irregular(base, [(30, 4), (10, 2.6), (3.5, 1.2)]), (244, 227, 193), altura=1)
+    base = mascara(lambda d: ret(d, 117, 115, 909, 907, 160))
+    m = irregular(base, [(30, 3.5), (10, 2.8), (3.5, 1.3)])
+    tom = 1 + 0.032 * luz + 0.02 * fibra
+    por_cima(np.clip(np.array(CREME, np.float32) * tom[..., None], 0, 255), nd.gaussian_filter(m, 1.2 * K))
 
 # --- seta amarela, saindo de trás do S
 ini, fim = np.array([470, 500]), np.array([704, 172])
@@ -130,7 +140,7 @@ for i in range(3):
     camada(irregular(mascara(detalhes), [(9, 0.4)]), ESCURO, altura=2.5)
 
 # --- nome
-fonte = ImageFont.truetype(FONTE, 122 * K)
+fonte = ImageFont.truetype(FONTE, (113 if MACOS else 122) * K)
 t1, t2 = "Skill", "Backup"
 l1, l2 = fonte.getlength(t1), fonte.getlength(t2)
 x, y = (N - l1 - l2) / 2, 742 * K
@@ -150,4 +160,5 @@ rgba = np.dstack([tela[..., :3], tela[..., 3] * 255]).clip(0, 255).astype(np.uin
 saida = sys.argv[1] if len(sys.argv) > 1 else "icone.png"
 Image.fromarray(rgba, "RGBA").resize((1024, 1024), Image.LANCZOS).save(saida, optimize=True)
 # Versão pequena para a janela (Windows e Linux).
-Image.open(saida).resize((128, 128), Image.LANCZOS).save(saida.replace(".png", "-128.png"), optimize=True)
+if not MACOS:
+    Image.open(saida).resize((128, 128), Image.LANCZOS).save(saida.replace(".png", "-128.png"), optimize=True)
