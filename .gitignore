@@ -1,0 +1,20 @@
+.DS_Store
+*.swp
+Thumbs.db
+
+# Este repositório é só o código. Os dados do backup (skills, memórias, configurações)
+# ficam numa pasta separada e privada: nunca versionar aqui.
+/claude-home/
+/claude-extra/
+/codex-home/
+
+# Chaves e credenciais
+*.p8
+*.p12
+*.pem
+*.key
+.env*
+
+# Saída de compilação e do empacotamento
+/target/
+/dist/

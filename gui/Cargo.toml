@@ -1,0 +1,16 @@
+[package]
+name = "skill-backup-gui"
+version = "0.1.0"
+edition = "2021"
+description = "Janela do Skill Backup: backup e restauração das configurações de ferramentas de IA"
+authors = ["Diego Rodrigues"]
+license = "MIT"
+homepage = "https://www.diegorodrigues.com.br/"
+publish = false
+
+[dependencies]
+skill-backup = { path = ".." }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software"] }
+
+[build-dependencies]
+slint-build = "1.19"

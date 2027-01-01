@@ -1,0 +1,24 @@
+[package]
+name = "skill-backup"
+version = "0.1.0"
+edition = "2021"
+description = "Backup e restauração das configurações de ferramentas de IA (Claude Code e outras)"
+authors = ["Diego Rodrigues"]
+license = "MIT"
+homepage = "https://www.diegorodrigues.com.br/"
+publish = false
+
+[workspace]
+members = [".", "gui"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+toml = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

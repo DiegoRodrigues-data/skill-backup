@@ -1,0 +1,9 @@
+# Adaptador do Codex CLI — mínimo de propósito.
+# config.toml fica de fora: pode conter segredos de MCP e caminhos da máquina.
+id = "codex"
+name = "Codex CLI"
+home = "~/.codex"
+mirror = "codex-home"
+files = ["AGENTS.md"]
+dirs = ["skills", "prompts"]
+exclude = [".system/", ".trash/", "__pycache__/", "*.pyc", ".DS_Store", "Thumbs.db", "*.swp"]

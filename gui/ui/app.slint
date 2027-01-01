@@ -1,0 +1,1208 @@
+import { ListView, Palette } from "std-widgets.slint";
+import { Hud, Chamfer, Panel, Label, HudButton, HudCheck, HudInput, Tab } from "hud.slint";
+export { Hud }
+
+export struct ToolRow {
+    name: string,
+    home: string,
+    detected: bool,
+    has-backup: bool,
+}
+
+// status: 0 sincronizado, 1 novo, 2 modificado, 3 só no repositório
+export struct ModuleRow {
+    kind: string,
+    name: string,
+    path: string,
+    files: string,
+    size: string,
+    status: int,
+}
+
+// kind: 0 novo, 1 modificado, 2 removido
+export struct ChangeRow {
+    kind: int,
+    name: string,
+    dir: string,
+    checked: bool,
+}
+
+// tag: 0 igual, 1 adicionada, 2 removida, 3 trecho omitido
+export struct DiffRow {
+    tag: int,
+    text: string,
+}
+
+// level: 0 informação, 1 sucesso, 2 aviso, 3 erro
+export struct LogRow {
+    time: string,
+    level: int,
+    text: string,
+}
+
+// level: 0 em dia, 1 pendente, 2 problema, 3 desligado
+export struct DestRow {
+    name: string,
+    detail: string,
+    level: int,
+}
+
+export struct FolderRow {
+    name: string,
+    path: string,
+    active: bool,
+    has-copy: bool,
+}
+
+component DestList inherits VerticalLayout {
+    in property <[DestRow]> rows;
+    in property <bool> large;
+    spacing: root.large ? 14px : 8px;
+    for d in root.rows: HorizontalLayout {
+        spacing: 10px;
+        property <color> tone: d.level == 0 ? Hud.emerald : d.level == 1 ? Hud.amber : d.level == 2 ? Hud.magenta : Hud.muted.with-alpha(0.6);
+        VerticalLayout {
+            alignment: center;
+            Rectangle { width: 8px; height: 8px; background: tone; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text { text: d.name; color: Hud.ink; font-size: root.large ? 13px : 12px; overflow: elide; }
+            Text { text: d.detail; color: Hud.muted; font-size: 10px; overflow: elide; }
+        }
+    }
+}
+
+component Title inherits Text {
+    color: Hud.cyan;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+component Body inherits Text {
+    color: Hud.muted;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component CheckLine inherits HorizontalLayout {
+    in property <bool> checked;
+    in property <string> text;
+    callback clicked;
+    spacing: 10px;
+    VerticalLayout {
+        alignment: center;
+        HudCheck { checked: root.checked; clicked => { root.clicked(); } }
+    }
+    Text {
+        text: root.text;
+        color: Hud.ink;
+        font-size: 12px;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// Autoria do projeto. link: 0 site, 1 GitHub, 2 LinkedIn.
+component AuthorCard inherits Panel {
+    in property <bool> compact;
+    callback link(int);
+    vertical-stretch: 0;
+    accent: Hud.emerald;
+    VerticalLayout {
+        padding: root.compact ? 12px : 18px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 42px;
+                    height: 42px;
+                    Chamfer {
+                        x: 0;
+                        y: 0;
+                        width: parent.width;
+                        height: parent.height;
+                        cut: 8px;
+                        fill: Hud.emerald.with-alpha(0.14);
+                        stroke: Hud.emerald.with-alpha(0.7);
+                    }
+                    Text { text: "DR"; color: Hud.emerald; font-size: 16px; font-weight: 700; }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Label { text: "AUTORIA"; }
+                Text { text: "Diego Rodrigues"; color: Hud.ink; font-size: 14px; font-weight: 700; }
+                Text { text: root.compact ? "IA e Dados" : "Inteligência Artificial e Dados"; color: Hud.muted; font-size: 10px; overflow: elide; }
+            }
+            if root.compact: VerticalLayout {
+                alignment: center;
+                HudButton { text: "SITE"; tone: Hud.emerald; clicked => { root.link(0); } }
+            }
+        }
+        if !root.compact: Body {
+            font-size: 11px;
+            text: "Doutor em Ciência da Computação (UFG), pós-doutor pela USP e professor permanente da UFT.";
+        }
+        if !root.compact: HorizontalLayout {
+            spacing: 6px;
+            HudButton { text: "SITE"; tone: Hud.emerald; clicked => { root.link(0); } }
+            HudButton { text: "GITHUB"; clicked => { root.link(1); } }
+            HudButton { text: "LINKEDIN"; clicked => { root.link(2); } }
+        }
+    }
+}
+
+component Stat inherits Panel {
+    in property <string> label;
+    in property <string> value;
+    in property <string> detail;
+    in property <color> tone: Hud.cyan;
+    in property <length> value-size: 24px;
+    cut: 8px;
+    accent: root.tone;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    height: 74px;
+    VerticalLayout {
+        padding: 10px;
+        padding-left: 12px;
+        spacing: 3px;
+        Label { text: root.label; overflow: elide; }
+        Text {
+            text: root.value;
+            color: root.tone;
+            font-family: Hud.mono;
+            font-size: root.value-size;
+            font-weight: 700;
+            vertical-alignment: center;
+            vertical-stretch: 1;
+            overflow: elide;
+        }
+        Label { text: root.detail; letter-spacing: 0px; overflow: elide; }
+    }
+}
+
+export component AppWindow inherits Window {
+    // 0 inventário, 1 backup, 2 restauração, 3 repositório
+    in-out property <int> page;
+    in property <string> repo-path;
+    in property <bool> ready;
+    in property <[ToolRow]> tools;
+    in property <int> total-save;
+    in property <int> total-apply;
+
+    // telemetria
+    in property <int> stat-skills;
+    in property <int> stat-plugins;
+    in property <int> stat-memories;
+    in property <int> stat-files;
+    in property <string> stat-size;
+    in property <string> stat-commit;
+    in property <string> stat-commit-detail;
+    in property <bool> stat-commit-warn;
+    in property <int> sync-percent;
+
+    // inventário
+    in property <[ModuleRow]> modules;
+    in-out property <int> filter;
+    in-out property <string> search;
+
+    // revisão
+    in property <[ChangeRow]> changes;
+    in property <int> checked-count;
+    in property <int> selected: -1;
+    in property <string> diff-title;
+    in property <string> diff-note;
+    in property <[DiffRow]> diff;
+
+    in property <[LogRow]> log;
+    in-out property <string> message;
+    in-out property <bool> message-error;
+
+    // Atualizada por evento: ler a altura dentro do layout criaria uma dependência circular.
+    private property <bool> tall: true;
+    changed height => { root.tall = root.height >= 760px; }
+
+    // modo e destinos
+    in property <bool> dev;
+    in property <bool> busy;
+    in property <string> busy-text;
+    in property <[DestRow]> destinations;
+    in property <[FolderRow]> folders;
+    in property <bool> push-enabled;
+    in property <bool> gh-installed;
+    in property <string> account;
+    in property <string> github-name;
+    in property <string> remote-url;
+    in property <string> login-code;
+
+    // modo simples — state: 0 sem repositório, 1 salvar, 2 enviar, 3 em dia
+    in property <int> state;
+    in property <string> state-title;
+    in property <string> state-text;
+    in property <[ModuleRow]> pending;
+    in-out property <bool> confirm-restore;
+
+    callback open-link(int);
+    callback set-mode(bool);
+    callback backup-all();
+    callback restore-all();
+    callback send-all();
+    callback fetch();
+    callback login();
+    callback cancel-login();
+    callback connect-url(string);
+    callback connect-github(string);
+    callback clone-url(string);
+    callback toggle-push();
+    callback toggle-folder(int);
+    callback add-folder(string);
+    callback use-folder(int);
+    callback new-folder();
+    callback job-done([LogRow]);
+    callback job-code(string);
+
+    callback open-page(int);
+    callback rescan();
+    callback refilter();
+    callback open-module(int);
+    callback toggle(int);
+    callback toggle-all(bool);
+    callback select(int);
+    callback apply();
+    callback set-repo(string);
+    callback clear-log();
+
+    property <bool> in-sync: root.total-save == 0 && root.total-apply == 0;
+    property <bool> reviewing: root.page == 1 || root.page == 2;
+
+    title: "Skill Backup";
+    preferred-width: 1240px;
+    preferred-height: 800px;
+    min-width: 1040px;
+    min-height: 720px;
+    background: Hud.void;
+    default-font-family: Hud.mono;
+
+    init => { Palette.color-scheme = ColorScheme.dark; }
+
+    // fundo: brilho nos cantos e grade tática
+    Rectangle {
+        background: @radial-gradient(circle, #00f0ff1c 0%, #00f0ff00 70%);
+        x: -250px;
+        y: -350px;
+        width: 900px;
+        height: 900px;
+    }
+    Rectangle {
+        background: @radial-gradient(circle, #00ff9d12 0%, #00ff9d00 70%);
+        x: root.width - 600px;
+        y: root.height - 500px;
+        width: 900px;
+        height: 900px;
+    }
+    for i in ceil(root.width / 36px): Rectangle {
+        x: i * 36px;
+        y: 0;
+        width: 1px;
+        height: root.height;
+        background: #00f0ff0b;
+    }
+    for i in ceil(root.height / 36px): Rectangle {
+        x: 0;
+        y: i * 36px;
+        width: root.width;
+        height: 1px;
+        background: #00f0ff0b;
+    }
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+
+        // ---------- cabeçalho
+        Panel {
+            height: 68px;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 14px;
+                VerticalLayout {
+                    alignment: center;
+                    Chamfer {
+                        width: 42px;
+                        height: 42px;
+                        cut: 8px;
+                        fill: Hud.cyan.with-alpha(0.10);
+                        stroke: Hud.cyan.with-alpha(0.6);
+                        Path {
+                            width: 24px;
+                            height: 24px;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: Hud.cyan;
+                            stroke-width: 1.6px;
+                            commands: "M 12 2 L 4 5 L 4 11 C 4 16.5 7.4 21.6 12 23 C 16.6 21.6 20 16.5 20 11 L 20 5 Z";
+                        }
+                        Path {
+                            width: 24px;
+                            height: 24px;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: Hud.emerald;
+                            stroke-width: 1.8px;
+                            commands: "M 8.5 12 L 11 14.5 L 15.5 9.5";
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    HorizontalLayout {
+                        spacing: 14px;
+                        alignment: start;
+                        Text {
+                            text: "SKILL BACKUP";
+                            color: Hud.cyan;
+                            font-size: 20px;
+                            font-weight: 700;
+                            letter-spacing: 3px;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            badge := Rectangle {
+                                height: 18px;
+                                property <color> tone: !root.ready ? Hud.magenta : root.in-sync ? Hud.emerald : Hud.amber;
+                                background: self.tone.with-alpha(0.13);
+                                border-width: 1px;
+                                border-color: self.tone.with-alpha(0.7);
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    Label {
+                                        text: !root.ready ? "SEM REPOSITÓRIO" : root.in-sync ? "SINCRONIZADO" : "ALTERAÇÕES PENDENTES";
+                                        color: badge.tone;
+                                        font-weight: 700;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Label {
+                        text: root.busy ? root.busy-text
+                            : !root.dev ? "Suas skills, memórias e configurações de IA em segurança"
+                            : root.repo-path == "" ? "Nenhum repositório definido" : "REPOSITÓRIO  " + root.repo-path;
+                        color: root.busy ? Hud.amber : Hud.muted;
+                        letter-spacing: 0px;
+                        font-size: 11px;
+                        overflow: elide;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 0;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        HudButton {
+                            text: root.dev ? "VARRER DE NOVO" : "ATUALIZAR";
+                            enabled: root.ready && !root.busy;
+                            clicked => { root.rescan(); }
+                        }
+                        Rectangle { width: 8px; }
+                        HudButton {
+                            text: "SIMPLES";
+                            tone: root.dev ? Hud.muted : Hud.emerald;
+                            clicked => { root.set-mode(false); }
+                        }
+                        HudButton {
+                            text: "DEV";
+                            tone: root.dev ? Hud.emerald : Hud.muted;
+                            clicked => { root.set-mode(true); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------- telemetria
+        if root.dev: HorizontalLayout {
+            spacing: 10px;
+            Stat { label: "SKILLS"; value: root.stat-skills; detail: "skills/"; }
+            Stat { label: "PLUGINS"; value: root.stat-plugins; detail: "instalados"; }
+            Stat { label: "MEMÓRIAS"; value: root.stat-memories; detail: "projetos"; }
+            Stat { label: "ARQUIVOS"; value: root.stat-files; detail: "cobertos"; }
+            Stat { label: "VOLUME"; value: root.stat-size; detail: "total"; }
+            Stat {
+                label: "ÚLTIMO COMMIT";
+                value: root.stat-commit;
+                value-size: 14px;
+                detail: root.stat-commit-detail;
+                tone: root.stat-commit-warn ? Hud.amber : Hud.emerald;
+            }
+        }
+
+        // ---------- medidor segmentado
+        if root.dev: Panel {
+            height: 46px;
+            cut: 8px;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 14px;
+                Label { text: "SINCRONIA MÁQUINA / REPOSITÓRIO"; }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    HorizontalLayout {
+                        spacing: 3px;
+                        for i in 24: Rectangle {
+                            height: 10px;
+                            background: i + 1 <= root.sync-percent * 24 / 100
+                                ? (root.sync-percent == 100 ? Hud.emerald : Hud.amber)
+                                : Hud.cyan.with-alpha(0.12);
+                        }
+                    }
+                }
+                Text {
+                    text: root.sync-percent + "%";
+                    color: root.sync-percent == 100 ? Hud.emerald : Hud.amber;
+                    font-size: 15px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    min-width: 46px;
+                }
+            }
+        }
+
+        if root.message != "": Rectangle {
+            vertical-stretch: 0;
+            property <color> tone: root.message-error ? Hud.magenta : Hud.emerald;
+            background: self.tone.with-alpha(0.12);
+            border-width: 1px;
+            border-color: self.tone.with-alpha(0.6);
+            HorizontalLayout {
+                padding: 9px;
+                padding-left: 12px;
+                spacing: 10px;
+                Text {
+                    text: root.message;
+                    color: Hud.ink;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 24px;
+                    Text { text: "×"; font-size: 16px; color: Hud.ink; }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.message = ""; }
+                    }
+                }
+            }
+        }
+
+        // ---------- modo simples
+        if !root.dev && root.page != 3: HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 10px;
+            Panel {
+                horizontal-stretch: 1;
+                property <color> tone: root.state == 3 ? Hud.emerald : root.state == 0 ? Hud.cyan : Hud.amber;
+                accent: self.tone;
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 14px;
+                    Text {
+                        text: root.state-title;
+                        color: root.state == 3 ? Hud.emerald : root.state == 0 ? Hud.cyan : Hud.amber;
+                        font-size: 26px;
+                        font-weight: 700;
+                        wrap: word-wrap;
+                    }
+                    Text { text: root.state-text; color: Hud.ink; font-size: 13px; wrap: word-wrap; }
+                    if root.state == 0: HorizontalLayout {
+                        spacing: 10px;
+                        HudButton {
+                            strong: true;
+                            tone: Hud.emerald;
+                            text: "COMEÇAR DO ZERO";
+                            enabled: !root.busy;
+                            clicked => { root.new-folder(); }
+                        }
+                        HudButton {
+                            strong: true;
+                            text: "JÁ TENHO UM BACKUP";
+                            clicked => { root.open-page(3); }
+                        }
+                    }
+                    if root.state > 0: HudButton {
+                        strong: true;
+                        tone: Hud.emerald;
+                        text: root.busy ? "AGUARDE…" : root.state == 1 ? "FAZER BACKUP AGORA" : root.state == 2 ? "ENVIAR AGORA" : "NADA A SALVAR";
+                        enabled: !root.busy && root.state != 3;
+                        clicked => {
+                            if (root.state == 1) { root.backup-all(); } else { root.send-all(); }
+                        }
+                    }
+                    if root.pending.length > 0: Label { text: root.state == 1 ? "O QUE MUDOU" : "DIFERENÇAS"; }
+                    ListView {
+                        vertical-stretch: 1;
+                        for m in root.pending: Rectangle {
+                            height: 34px;
+                            Rectangle { y: parent.height - 1px; height: 1px; background: Hud.cyan.with-alpha(0.08); }
+                            HorizontalLayout {
+                                padding-right: 16px;
+                                spacing: 12px;
+                                Label { text: m.kind; width: 74px; color: Hud.cyan; }
+                                Text { text: m.name; color: Hud.ink; font-size: 13px; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                                Label {
+                                    text: m.status == 1 ? "novo" : m.status == 2 ? "modificado" : "não está nesta máquina";
+                                    color: m.status == 3 ? Hud.cyan : Hud.amber;
+                                    letter-spacing: 0px;
+                                    font-size: 11px;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            VerticalLayout {
+                width: 340px;
+                spacing: 10px;
+                Panel {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 16px;
+                        Title { text: "ONDE ESTÁ SALVO"; }
+                        DestList { rows: root.destinations; large: true; }
+                        Rectangle { vertical-stretch: 1; }
+                        HudButton {
+                            text: "CONECTAR GITHUB OU NUVEM";
+                            clicked => { root.open-page(3); }
+                        }
+                    }
+                }
+                if root.total-apply > 0: Panel {
+                    vertical-stretch: 0;
+                    accent: Hud.amber;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        Title { text: "RESTAURAR"; color: Hud.amber; }
+                        Body {
+                            text: root.confirm-restore
+                                ? "O que você mudou aqui e ainda não salvou volta à versão do backup. A versão atual fica guardada numa cópia de segurança. Continuar?"
+                                : root.total-apply + " arquivo(s) do backup estão diferentes ou faltando nesta máquina.";
+                        }
+                        if !root.confirm-restore: HudButton {
+                            tone: Hud.amber;
+                            text: "TRAZER DO BACKUP…";
+                            enabled: !root.busy;
+                            clicked => { root.confirm-restore = true; }
+                        }
+                        if root.confirm-restore: HorizontalLayout {
+                            spacing: 8px;
+                            HudButton {
+                                tone: Hud.amber;
+                                text: "SIM, RESTAURAR";
+                                enabled: !root.busy;
+                                clicked => {
+                                    root.confirm-restore = false;
+                                    root.restore-all();
+                                }
+                            }
+                            HudButton {
+                                text: "CANCELAR";
+                                clicked => { root.confirm-restore = false; }
+                            }
+                        }
+                    }
+                }
+                AuthorCard { compact: !root.tall; link(i) => { root.open-link(i); } }
+            }
+        }
+
+        if root.dev || root.page == 3: HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 10px;
+
+            // ---------- coluna principal
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                if !root.dev: HorizontalLayout {
+                    alignment: start;
+                    HudButton {
+                        text: "‹ VOLTAR";
+                        clicked => { root.open-page(0); }
+                    }
+                }
+                if root.dev: HorizontalLayout {
+                    spacing: 4px;
+                    Tab {
+                        text: "[01] INVENTÁRIO";
+                        active: root.page == 0;
+                        clicked => { root.open-page(0); }
+                    }
+                    Tab {
+                        text: "[02] BACKUP";
+                        badge: root.total-save;
+                        active: root.page == 1;
+                        clicked => { root.open-page(1); }
+                    }
+                    Tab {
+                        text: "[03] RESTAURAR";
+                        badge: root.total-apply;
+                        tone: Hud.amber;
+                        active: root.page == 2;
+                        clicked => { root.open-page(2); }
+                    }
+                    Tab {
+                        text: "[04] DESTINOS";
+                        active: root.page == 3;
+                        clicked => { root.open-page(3); }
+                    }
+                }
+
+                // inventário
+                if root.dev && root.page == 0: Panel {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            for name[i] in ["TODOS", "SKILLS", "MEMÓRIAS", "PLUGINS", "CONFIG", "OUTROS"]: HudButton {
+                                text: name;
+                                tone: root.filter == i ? Hud.emerald : Hud.cyan;
+                                clicked => {
+                                    root.filter = i;
+                                    root.refilter();
+                                }
+                            }
+                            HudInput {
+                                horizontal-stretch: 1;
+                                placeholder: "buscar…";
+                                text <=> root.search;
+                                edited => { root.refilter(); }
+                            }
+                        }
+                        HorizontalLayout {
+                            height: 22px;
+                            padding-left: 10px;
+                            padding-right: 18px;
+                            spacing: 16px;
+                            Label { text: "TIPO"; width: 74px; }
+                            Label { text: "MÓDULO"; horizontal-stretch: 1; }
+                            Label { text: "ARQUIVOS"; width: 76px; horizontal-alignment: right; }
+                            Label { text: "TAMANHO"; width: 76px; horizontal-alignment: right; }
+                            Label { text: "SITUAÇÃO"; width: 128px; }
+                        }
+                        Rectangle { height: 1px; background: Hud.line; }
+                        if root.modules.length == 0: Rectangle {
+                            vertical-stretch: 1;
+                            Text {
+                                text: "Nenhum módulo para este filtro.";
+                                color: Hud.muted;
+                                font-size: 12px;
+                            }
+                        }
+                        if root.modules.length > 0: ListView {
+                            vertical-stretch: 1;
+                            for m[i] in root.modules: line := Rectangle {
+                                height: 38px;
+                                property <color> tone: m.status == 0 ? Hud.emerald : m.status == 3 ? Hud.cyan : Hud.amber;
+                                background: mta.has-hover && m.status != 0 ? Hud.cyan.with-alpha(0.08) : transparent;
+                                mta := TouchArea {
+                                    enabled: m.status != 0;
+                                    mouse-cursor: m.status != 0 ? pointer : default;
+                                    clicked => { root.open-module(i); }
+                                }
+                                Rectangle {
+                                    y: parent.height - 1px;
+                                    height: 1px;
+                                    background: Hud.cyan.with-alpha(0.08);
+                                }
+                                HorizontalLayout {
+                                    padding-left: 10px;
+                                    padding-right: 18px;
+                                    spacing: 16px;
+                                    Label { text: m.kind; width: 74px; color: Hud.cyan; }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 1;
+                                        Text { text: m.name; color: Hud.ink; font-size: 12px; overflow: elide; }
+                                        Text { text: m.path; color: Hud.muted; font-size: 10px; overflow: elide; }
+                                    }
+                                    Text {
+                                        text: m.files;
+                                        width: 76px;
+                                        color: Hud.ink;
+                                        font-size: 11px;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        text: m.size;
+                                        width: 76px;
+                                        color: Hud.ink;
+                                        font-size: 11px;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                    }
+                                    HorizontalLayout {
+                                        width: 128px;
+                                        spacing: 7px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Rectangle { width: 7px; height: 7px; background: line.tone; }
+                                        }
+                                        Label {
+                                            text: m.status == 0 ? "EM DIA" : m.status == 1 ? "NOVO" : m.status == 2 ? "MODIFICADO" : "SÓ NO REPO";
+                                            color: line.tone;
+                                            horizontal-stretch: 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // revisão (backup ou restauração)
+                if root.dev && root.reviewing && root.changes.length == 0: Panel {
+                    vertical-stretch: 1;
+                    accent: Hud.emerald;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        Text {
+                            text: !root.ready ? "SEM REPOSITÓRIO" : "NADA PENDENTE";
+                            color: Hud.emerald;
+                            font-size: 20px;
+                            font-weight: 700;
+                            letter-spacing: 3px;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: root.page == 1 ? "O repositório já tem tudo desta máquina." : "Esta máquina já tem tudo do repositório.";
+                            color: Hud.muted;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+                if root.dev && root.reviewing && root.changes.length > 0: HorizontalLayout {
+                    vertical-stretch: 1;
+                    spacing: 10px;
+                    Panel {
+                        width: 38%;
+                        accent: root.page == 2 ? Hud.amber : Hud.cyan;
+                        VerticalLayout {
+                            padding: 1px;
+                            padding-top: 2px;
+                            padding-bottom: 12px;
+                            HorizontalLayout {
+                                height: 38px;
+                                padding-left: 14px;
+                                spacing: 10px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    HudCheck {
+                                        checked: root.checked-count == root.changes.length;
+                                        clicked => { root.toggle-all(root.checked-count != root.changes.length); }
+                                    }
+                                }
+                                Label { text: root.checked-count + " DE " + root.changes.length + " SELECIONADOS"; }
+                            }
+                            Rectangle { height: 1px; background: Hud.line; }
+                            ListView {
+                                vertical-stretch: 1;
+                                for row[i] in root.changes: Rectangle {
+                                    height: 40px;
+                                    background: i == root.selected ? Hud.cyan.with-alpha(0.15) : rta.has-hover ? Hud.cyan.with-alpha(0.06) : transparent;
+                                    rta := TouchArea {
+                                        clicked => { root.select(i); }
+                                    }
+                                    HorizontalLayout {
+                                        padding-left: 14px;
+                                        padding-right: 12px;
+                                        spacing: 10px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            HudCheck {
+                                                checked: row.checked;
+                                                clicked => { root.toggle(i); }
+                                            }
+                                        }
+                                        Text {
+                                            text: row.kind == 0 ? "+" : row.kind == 1 ? "~" : "−";
+                                            color: row.kind == 0 ? Hud.emerald : row.kind == 1 ? Hud.amber : Hud.magenta;
+                                            font-size: 15px;
+                                            font-weight: 700;
+                                            width: 12px;
+                                            vertical-alignment: center;
+                                            horizontal-alignment: center;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 1;
+                                            Text { text: row.name; color: Hud.ink; font-size: 12px; overflow: elide; }
+                                            Text { text: row.dir; color: Hud.muted; font-size: 10px; overflow: elide; }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Panel {
+                        horizontal-stretch: 1;
+                        accent: root.page == 2 ? Hud.amber : Hud.cyan;
+                        VerticalLayout {
+                            padding: 1px;
+                            padding-top: 2px;
+                            padding-bottom: 12px;
+                            HorizontalLayout {
+                                height: 38px;
+                                padding-left: 14px;
+                                padding-right: 14px;
+                                Label {
+                                    text: root.diff-title == "" ? "Selecione um arquivo para ver o que muda" : root.diff-title;
+                                    letter-spacing: 0px;
+                                    font-size: 11px;
+                                    overflow: elide;
+                                }
+                            }
+                            Rectangle { height: 1px; background: Hud.line; }
+                            if root.diff-note != "": Rectangle {
+                                vertical-stretch: 1;
+                                Text {
+                                    text: root.diff-note;
+                                    color: Hud.muted;
+                                    font-size: 12px;
+                                    width: parent.width - 40px;
+                                    wrap: word-wrap;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                            if root.diff-note == "": ListView {
+                                vertical-stretch: 1;
+                                for l in root.diff: Rectangle {
+                                    height: 18px;
+                                    background: l.tag == 1 ? Hud.emerald.with-alpha(0.10) : l.tag == 2 ? Hud.magenta.with-alpha(0.14) : transparent;
+                                    Text {
+                                        x: 14px;
+                                        width: parent.width - 28px;
+                                        height: 100%;
+                                        text: (l.tag == 1 ? "+ " : l.tag == 2 ? "− " : "  ") + l.text;
+                                        font-size: 11px;
+                                        color: l.tag == 1 ? Hud.emerald : l.tag == 2 ? #ff7d9c : l.tag == 3 ? Hud.muted : Hud.ink;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // destinos
+                if root.page == 3: Panel {
+                    vertical-stretch: 1;
+                    dest := Flickable {
+                        x: 1px;
+                        y: 3px;
+                        width: parent.width - 2px;
+                        height: parent.height - 16px;
+                        content-height: body.preferred-height;
+                        body := VerticalLayout {
+                            width: dest.width;
+                            padding: 18px;
+                            spacing: 10px;
+                            alignment: start;
+
+                            Title { text: "1 · PASTA LOCAL"; }
+                            Body { text: "A cópia principal, neste computador. Os outros destinos saem dela."; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                path := HudInput {
+                                    horizontal-stretch: 1;
+                                    text: root.repo-path;
+                                    placeholder: "/caminho/da/pasta";
+                                    accepted(t) => { root.set-repo(t); }
+                                }
+                                HudButton {
+                                    text: "USAR ESTA PASTA";
+                                    enabled: !root.busy;
+                                    clicked => { root.set-repo(path.text); }
+                                }
+                                if !root.ready: HudButton {
+                                    text: "CRIAR PASTA NOVA";
+                                    tone: Hud.emerald;
+                                    enabled: !root.busy;
+                                    clicked => { root.new-folder(); }
+                                }
+                            }
+                            Rectangle { height: 1px; background: Hud.line; }
+
+                            Title { text: "2 · GITHUB OU OUTRO SERVIDOR GIT"; }
+                            Body {
+                                text: !root.gh-installed
+                                    ? "Para entrar no GitHub por aqui, instale o GitHub CLI (cli.github.com). GitLab, Gitea e outros funcionam pelo endereço, com o login que seu git já usa."
+                                    : root.account != "" ? "Conta do GitHub: " + root.account
+                                    : "Nenhuma conta do GitHub conectada neste computador.";
+                            }
+                            if root.login-code != "": Rectangle {
+                                background: Hud.amber.with-alpha(0.12);
+                                border-width: 1px;
+                                border-color: Hud.amber;
+                                VerticalLayout {
+                                    padding: 12px;
+                                    spacing: 6px;
+                                    Text { text: "Abra github.com/login/device no navegador e digite:"; color: Hud.ink; font-size: 12px; }
+                                    TextInput {
+                                        text: root.login-code;
+                                        read-only: true;
+                                        color: Hud.amber;
+                                        font-family: Hud.mono;
+                                        font-size: 24px;
+                                        font-weight: 700;
+                                    }
+                                    HorizontalLayout {
+                                        alignment: start;
+                                        HudButton { text: "CANCELAR"; clicked => { root.cancel-login(); } }
+                                    }
+                                }
+                            }
+                            if root.gh-installed: HorizontalLayout {
+                                spacing: 8px;
+                                name := HudInput {
+                                    horizontal-stretch: 1;
+                                    text: root.github-name;
+                                    placeholder: "nome do repositório";
+                                    accepted(t) => { root.connect-github(t); }
+                                }
+                                HudButton {
+                                    text: root.account == "" ? "ENTRAR E CONECTAR" : "CONECTAR GITHUB";
+                                    tone: Hud.emerald;
+                                    enabled: !root.busy;
+                                    clicked => { root.connect-github(name.text); }
+                                }
+                                if root.account != "": HudButton {
+                                    text: "TROCAR CONTA";
+                                    enabled: !root.busy;
+                                    clicked => { root.login(); }
+                                }
+                            }
+                            if root.gh-installed: Body { text: "Se o repositório não existir na sua conta, ele é criado como privado. Para outro servidor, use o endereço:"; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                url := HudInput {
+                                    horizontal-stretch: 1;
+                                    text: root.remote-url;
+                                    placeholder: "https://github.com/conta/repositorio.git";
+                                }
+                                if root.ready: HudButton {
+                                    text: "CONECTAR";
+                                    enabled: !root.busy;
+                                    clicked => { root.connect-url(url.text); }
+                                }
+                                if !root.ready: HudButton {
+                                    text: "BAIXAR BACKUP EXISTENTE";
+                                    enabled: !root.busy;
+                                    clicked => { root.clone-url(url.text); }
+                                }
+                            }
+                            if root.ready && root.remote-url != "": CheckLine {
+                                checked: root.push-enabled;
+                                text: "Enviar sozinho depois de cada backup (commit + push)";
+                                clicked => { root.toggle-push(); }
+                            }
+                            if root.ready && root.remote-url != "": HorizontalLayout {
+                                alignment: start;
+                                HudButton {
+                                    text: "BAIXAR NOVIDADES DO SERVIDOR";
+                                    enabled: !root.busy;
+                                    clicked => { root.fetch(); }
+                                }
+                            }
+                            Rectangle { height: 1px; background: Hud.line; }
+
+                            Title { text: "3 · PASTAS NA NUVEM"; }
+                            Body { text: "Marque onde guardar uma cópia. O aplicativo do próprio serviço (Dropbox, Drive, OneDrive, iCloud) envia os arquivos."; }
+                            for f[i] in root.folders: HorizontalLayout {
+                                spacing: 8px;
+                                CheckLine {
+                                    horizontal-stretch: 1;
+                                    checked: f.active;
+                                    text: f.name + "  ·  " + f.path;
+                                    clicked => { root.toggle-folder(i); }
+                                }
+                                if !root.ready && f.has-copy: HudButton {
+                                    text: "RESTAURAR DAQUI";
+                                    tone: Hud.amber;
+                                    clicked => { root.use-folder(i); }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                extra := HudInput {
+                                    horizontal-stretch: 1;
+                                    placeholder: "outra pasta (disco externo, rede…)";
+                                    accepted(t) => { root.add-folder(t); }
+                                }
+                                HudButton {
+                                    text: "ADICIONAR";
+                                    enabled: !root.busy;
+                                    clicked => { root.add-folder(extra.text); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------- coluna lateral
+            VerticalLayout {
+                width: 300px;
+                spacing: 10px;
+                Panel {
+                    accent: root.page == 2 ? Hud.amber : Hud.emerald;
+                    vertical-stretch: 0;
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+                        Text {
+                            text: root.page == 2 ? "CENTRAL DE RESTAURAÇÃO" : root.page == 3 ? "DESTINOS" : "CENTRAL DE BACKUP";
+                            color: root.page == 2 ? Hud.amber : Hud.emerald;
+                            font-size: 13px;
+                            font-weight: 700;
+                            letter-spacing: 1.2px;
+                        }
+                        if root.page != 3: VerticalLayout { spacing: 10px; for t in root.tools: HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 7px;
+                                    height: 7px;
+                                    background: t.detected ? Hud.emerald : Hud.muted.with-alpha(0.5);
+                                }
+                            }
+                            Text {
+                                text: t.name;
+                                color: Hud.ink;
+                                font-size: 12px;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                            Label {
+                                text: !t.detected ? "não instalada" : t.has-backup ? "com backup" : "sem backup";
+                                letter-spacing: 0px;
+                            }
+                        } }
+                        if root.page != 2: DestList { rows: root.destinations; }
+                        Rectangle { height: 1px; background: Hud.line; }
+                        Text {
+                            text: root.page == 3
+                                ? "Envia a pasta local para todos os destinos ligados. No git, o commit leva só as pastas de backup."
+                                : root.page == 2
+                                ? "Nada é apagado e o que for sobrescrito ganha cópia de segurança. O que você mudou aqui depois do último backup volta a ficar como está no repositório."
+                                : root.push-enabled ? "Copia para o repositório, faz commit e push e atualiza as pastas na nuvem." : "Copia para o repositório, prepara o git add e atualiza as pastas na nuvem. O commit fica com você.";
+                            color: root.page == 2 ? Hud.amber : Hud.muted;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                        }
+                        if root.page == 2: HudButton {
+                            strong: true;
+                            tone: Hud.amber;
+                            text: root.checked-count > 0 ? "RESTAURAR (" + root.checked-count + ")" : "NADA A RESTAURAR";
+                            enabled: root.checked-count > 0 && !root.busy;
+                            clicked => { root.apply(); }
+                        }
+                        if root.page == 1: HudButton {
+                            strong: true;
+                            tone: Hud.emerald;
+                            text: root.checked-count > 0 ? "EXECUTAR BACKUP (" + root.checked-count + ")" : "NADA A SALVAR";
+                            enabled: root.checked-count > 0 && !root.busy;
+                            clicked => { root.apply(); }
+                        }
+                        if root.page == 3: HudButton {
+                            strong: true;
+                            tone: Hud.emerald;
+                            text: root.busy ? "AGUARDE…" : "ENVIAR AGORA";
+                            enabled: root.ready && !root.busy;
+                            clicked => { root.send-all(); }
+                        }
+                        if root.page == 0: HudButton {
+                            strong: true;
+                            tone: Hud.emerald;
+                            text: root.total-save > 0 ? "REVISAR BACKUP (" + root.total-save + ")" : "NADA A SALVAR";
+                            enabled: root.total-save > 0;
+                            clicked => { root.open-page(1); }
+                        }
+                    }
+                }
+                if !root.dev: Rectangle { vertical-stretch: 1; }
+                if !root.dev: AuthorCard { compact: !root.tall; link(i) => { root.open-link(i); } }
+                if root.dev: Panel {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            Label {
+                                text: "TELEMETRIA // LOG";
+                                color: Hud.cyan;
+                                font-weight: 700;
+                                horizontal-stretch: 1;
+                            }
+                            HudButton {
+                                text: "LIMPAR";
+                                clicked => { root.clear-log(); }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Hud.line; }
+                        ListView {
+                            vertical-stretch: 1;
+                            for l in root.log: VerticalLayout {
+                                padding-bottom: 7px;
+                                padding-right: 10px;
+                                Text {
+                                    text: l.time;
+                                    color: Hud.muted;
+                                    font-size: 9px;
+                                }
+                                Text {
+                                    text: l.text;
+                                    color: l.level == 1 ? Hud.emerald : l.level == 2 ? Hud.amber : l.level == 3 ? #ff7d9c : Hud.ink;
+                                    font-size: 11px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+                // Em janela baixa, o espaço fica para o log.
+                if root.dev && root.tall: AuthorCard {
+                    compact: true;
+                    link(i) => { root.open-link(i); }
+                }
+            }
+        }
+    }
+}

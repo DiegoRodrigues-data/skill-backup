@@ -1,0 +1,51 @@
+# Adaptador do Claude Code. Fonte da verdade do que entra no backup.
+id = "claude"
+name = "Claude Code"
+home = "~/.claude"
+mirror = "claude-home"
+
+# Arquivos soltos (relativos a home).
+files = [
+  "settings.json",
+  "settings.local.json",
+  "keybindings.json",
+  "CLAUDE.md",
+  "CLAUDE.local.md",
+  "DCR_statusline.sh",
+  "DCR_state_hook.sh",
+  "plugins/installed_plugins.json",
+  "plugins/known_marketplaces.json",
+]
+
+# Pastas inteiras (espelhadas; o que some na origem some no espelho).
+dirs = ["skills", "agents", "commands", "hooks", "output-styles", "rules"]
+
+# Nunca entram. "/x/" = só na raiz da pasta; "x/" = pasta em qualquer nível.
+exclude = ["/synced/", ".trash/", "__pycache__/", "*.pyc", ".DS_Store", "Thumbs.db", "*.swp"]
+
+# Arquivos na raiz de home que precisam ser executáveis depois do restore.
+executable = ["*.sh"]
+
+# Memórias por projeto: <home>/projects/<projeto>/memory.
+# O prefixo do home no nome do projeto vira @HOME no espelho.
+[memories]
+dir = "projects"
+subdir = "memory"
+ignore = ["@HOME-Downloads-*"]
+
+# Bloco de um JSON que vive fora de home.
+[[json]]
+source = "~/.claude.json"
+key = "mcpServers"
+mirror = "claude-extra/mcp-servers.json"
+redact_in = ["env", "headers"]
+redact_names = ["KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD", "AUTH", "CREDENTIAL"]
+
+[[requires]]
+command = "jq"
+why = "a statusline e os hooks do settings.json (DCR_state_hook.sh) dependem dele"
+
+[[requires]]
+command = "bash"
+os = "windows"
+why = "a statusline e os hooks são scripts .sh"
