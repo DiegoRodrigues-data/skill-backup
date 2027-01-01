@@ -1,3 +1,5 @@
+<img src="packaging/icone.png" alt="Ícone do Skill Backup" width="128">
+
 # Skill Backup
 
 Backup e restauração das configurações de ferramentas de IA: skills, agents, commands,

@@ -191,6 +191,7 @@ component Stat inherits Panel {
 }
 
 export component AppWindow inherits Window {
+    icon: @image-url("../../packaging/icone-128.png");
     // 0 inventário, 1 backup, 2 restauração, 3 repositório
     in-out property <int> page;
     in property <string> repo-path;

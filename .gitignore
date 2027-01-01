@@ -18,3 +18,7 @@ Thumbs.db
 # Saída de compilação e do empacotamento
 /target/
 /dist/
+
+# Instruções locais do Claude Code
+/CLAUDE.md
+/CLAUDE.local.md
