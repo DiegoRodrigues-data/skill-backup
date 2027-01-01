@@ -4,11 +4,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Caminho real da pasta temporária. No Windows, tira o prefixo `\\?\`, que o git não aceita.
+fn real(path: &Path) -> PathBuf {
+    let real = fs::canonicalize(path).unwrap();
+    PathBuf::from(real.to_string_lossy().trim_start_matches(r"\\?\"))
+}
+
 fn sandbox(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("skill-backup-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).unwrap();
-    fs::canonicalize(root).unwrap()
+    real(&root)
 }
 
 fn write(path: PathBuf, text: &str) {
@@ -84,8 +90,7 @@ fn envia_so_os_espelhos_e_baixa_de_volta() {
     }
     assert!(!repo.join(".git").exists(), "endereço recusado não cria nada");
 
-    // No Windows o caminho canônico é \\?\C:\…, que não serve em endereço file://.
-    let path = server.to_string_lossy().trim_start_matches(r"\\?\").replace('\\', "/");
+    let path = server.to_string_lossy().replace('\\', "/");
     let url = format!("file:///{}", path.trim_start_matches('/'));
     assert_eq!(remote::set_url(&repo, &url), Ok(None));
     git(&repo, &["config", "user.name", "teste"]);

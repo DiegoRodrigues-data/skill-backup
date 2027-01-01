@@ -17,7 +17,7 @@ jobs:
       # A janela (Slint) precisa destas bibliotecas do sistema no Linux.
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev
-      - run: cargo test --locked --workspace
+      - run: cargo test --locked --workspace --no-fail-fast
       - run: cargo build --release --locked --workspace
       - uses: actions/upload-artifact@v4
         with:

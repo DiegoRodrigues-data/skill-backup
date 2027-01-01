@@ -10,6 +10,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 static SEQ: AtomicUsize = AtomicUsize::new(0);
 
+/// Caminho real da pasta temporária. No Windows, tira o prefixo `\\?\`, que o git não aceita.
+fn real(path: &Path) -> PathBuf {
+    let real = fs::canonicalize(path).unwrap();
+    PathBuf::from(real.to_string_lossy().trim_start_matches(r"\\?\"))
+}
+
 struct Sandbox {
     root: PathBuf,
 }
@@ -20,7 +26,7 @@ impl Sandbox {
         let root = std::env::temp_dir().join(format!("skill-backup-test-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
-        Sandbox { root: fs::canonicalize(&root).unwrap() }
+        Sandbox { root: real(&root) }
     }
     fn ctx(&self, user: &str) -> Ctx {
         let (home, repo) = (self.root.join(user), self.root.join("repo"));
